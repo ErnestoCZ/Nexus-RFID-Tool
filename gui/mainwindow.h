@@ -3,6 +3,7 @@
 #include <QMainWindow>
 #include <QtSerialPort/QSerialPort>
 #include <QtSerialPort/QSerialPortInfo>
+#include <QLabel>
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -26,8 +27,13 @@ private slots:
     void on_pb_readCommand_clicked();
 
     void on_pb_writeCommand_clicked();
+    void updateUI();
+    void serialPortStatusHandler(QSerialPort::SerialPortError error);
+signals:
+    void updateUISignal();
 
 private:
     Ui::MainWindow *ui;
     QSerialPort m_serialPort{};
+    QLabel *statusLabel = new QLabel(this);
 };

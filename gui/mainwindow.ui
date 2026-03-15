@@ -43,7 +43,7 @@
           <item>
            <widget class="QPushButton" name="pb_openDevices">
             <property name="text">
-             <string>Open Device</string>
+             <string>Connect</string>
             </property>
            </widget>
           </item>
@@ -63,10 +63,38 @@
          </property>
          <layout class="QVBoxLayout" name="verticalLayout">
           <item>
+           <widget class="QLabel" name="label_Sektor">
+            <property name="text">
+             <string>Sector:</string>
+            </property>
+           </widget>
+          </item>
+          <item>
            <widget class="QComboBox" name="cb_sectorSelector"/>
           </item>
           <item>
+           <widget class="QLabel" name="label_Block">
+            <property name="text">
+             <string>Block:</string>
+            </property>
+           </widget>
+          </item>
+          <item>
            <widget class="QComboBox" name="cb_blockSelector"/>
+          </item>
+          <item>
+           <widget class="QLabel" name="label">
+            <property name="text">
+             <string>Key:</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLineEdit" name="lineEdit_Key">
+            <property name="placeholderText">
+             <string>FF:FF:FF:FF:FF:FF</string>
+            </property>
+           </widget>
           </item>
           <item>
            <widget class="QPushButton" name="pb_writeCommand">
