@@ -21,6 +21,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(MAIN_PROJECT_SOURCES
     ../mainwindow.cpp
     ../mainwindow.ui
+    # ../../common/common_defs.h
+    # ../../common/common_functions.h
 )
 
 add_executable(UITest tst_uitest.cpp ${MAIN_PROJECT_SOURCES})

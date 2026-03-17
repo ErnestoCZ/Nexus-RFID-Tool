@@ -1,6 +1,7 @@
 #include <QCoreApplication>
 #include <QTest>
 #include "../mainwindow.h"
+// #include "common_defs.h"
 // add necessary includes here
 
 class UITest : public QObject
@@ -16,9 +17,10 @@ private slots:
     void init();
     void cleanupTestCase();
     void cleanup();
-    void test_case1();
+    void testCRC();
 private:
     MainWindow *mainwindow = nullptr;
+    NexusCommand TESTcommand{};
 };
 
 UITest::UITest() {}
@@ -30,6 +32,17 @@ void UITest::initTestCase()
     // code to be executed before the first test function
     mainwindow = new MainWindow();
     QVERIFY2(mainwindow, "Mainwindow konnte nicht instantiiert werden!");
+    //INIT TESTcommand
+    char buffer[] = "Some Data";
+    size_t copySize = std::min(sizeof(TESTcommand.data), sizeof(buffer));
+    memcpy(TESTcommand.data, buffer, copySize);
+    TESTcommand.type = COMMAND_TYPE::TEST;
+    TESTcommand.block = BLOCK::ALL;
+    TESTcommand.sector = SECTOR::ALL;
+    TESTcommand.data_size = static_cast<uint8_t>(copySize);
+    TESTcommand.crc8 = calculateCRC8(reinterpret_cast<uint8_t*>(&TESTcommand), sizeof(TESTcommand)-1);
+
+
 
 }
 
@@ -49,7 +62,12 @@ void UITest::cleanup()
     delete mainwindow;
 }
 
-void UITest::test_case1() {}
+void UITest::testCRC() {
+
+    uint8_t crc1 = calculateCRC8(reinterpret_cast<uint8_t*>(&TESTcommand),sizeof(TESTcommand)-1);
+    uint8_t crc2 = calculateCRC8(reinterpret_cast<uint8_t*>(&TESTcommand),sizeof(TESTcommand)-1);
+    Q_ASSERT(crc1 == crc2);
+}
 
 QTEST_MAIN(UITest)
 
