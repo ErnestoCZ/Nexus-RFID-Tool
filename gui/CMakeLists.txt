@@ -17,6 +17,8 @@ qt_add_executable(${PROJECT_NAME}
     mainwindow.h
     mainwindow.ui
     ${COMMON_DIR}/common_defs.h
+    ${COMMON_DIR}/common_functions.h
+
 )
 target_include_directories(${PROJECT_NAME} PRIVATE ${COMMON_DIR})
 target_link_libraries(${PROJECT_NAME} PRIVATE
@@ -36,3 +38,4 @@ install(TARGETS ${PROJECT_NAME}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
+add_subdirectory(test)

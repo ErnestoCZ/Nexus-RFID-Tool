@@ -6,8 +6,6 @@
 #include <QString>
 #include <QStatusBar>
 #include <QDebug>
-#include "common_defs.h"
-
 
 constexpr int BLOCKS_COUNT = 4;
 constexpr int SECTOR_COUNT = 16;
@@ -32,18 +30,32 @@ MainWindow::MainWindow(QWidget *parent)
     for (int var = 0; var < 4; ++var) {
         ui->cb_blockSelector->addItem(QString::number(var),var);
     }
-    ui->cb_blockSelector->addItem("ALL", QVariant::fromValue(SELECTOR::ALL));
-    ui->cb_sectorSelector->addItem("ALL", QVariant::fromValue(SELECTOR::ALL));
+    ui->cb_blockSelector->addItem("ALL", QVariant::fromValue(BLOCK::ALL));
+    ui->cb_sectorSelector->addItem("ALL", QVariant::fromValue(SECTOR::ALL));
 
 
     //SET Statusbar
     QStatusBar* p_statusBar = new QStatusBar(this);
     p_statusBar->setBaseSize(40,this->baseSize().width());
-    p_statusBar->addPermanentWidget(statusLabel);
+    p_statusBar->addPermanentWidget(m_statusLabel);
     this->setStatusBar(p_statusBar);
+
+    //SET Tabview
+    //TAB Logger
+    auto p_loggerLayout = new QGridLayout(ui->tabWidget);
+    auto m_loggerTextEdit = new QTextEdit(this);
+    m_loggerTextEdit->setSizePolicy(QSizePolicy::Policy::Expanding,QSizePolicy::Policy::Expanding);
+    m_loggerTextEdit->setReadOnly(true);
+    p_loggerLayout->addWidget(m_loggerTextEdit);
+    ui->tab_Logger->setLayout(p_loggerLayout);
+
+    //TAB Hexeditor
+
 
     //SET signals
     connect(&m_serialPort,&QSerialPort::errorOccurred,this,&MainWindow::serialPortStatusHandler);
+    connect(&m_serialPort,&QSerialPort::readyRead,this,&MainWindow::onReadyRead);
+    connect(this, &MainWindow::newLogEntry, this, &MainWindow::onNewLogEntry);
     connect(this,&MainWindow::updateUISignal, this, &MainWindow::updateUI);
     emit updateUISignal();
 
@@ -91,7 +103,6 @@ void MainWindow::on_pb_openDevices_clicked()
         } catch (...) {
             m_serialPort.close();
         }
-
     }
 }
 
@@ -104,12 +115,25 @@ void MainWindow::on_pb_readCommand_clicked()
 
 void MainWindow::on_pb_writeCommand_clicked()
 {
-    char buffer[256] = {"1"};
-    m_serialPort.setWriteBufferSize(1);
-    auto writtenBytes = m_serialPort.write(buffer,1);
-    qDebug() << writtenBytes;
+    char buffer[] = "Some Data";
 
+    NexusCommand command{};
+    size_t copySize = std::min(sizeof(command.data), sizeof(buffer));
+    memcpy(command.data, buffer, copySize);
+    command.data_size = static_cast<uint8_t>(copySize);
+    command.crc8 = calculateCRC8(reinterpret_cast<uint8_t*>(&command), sizeof(command)-1);
+
+
+
+    auto writtenBytes = m_serialPort.write(reinterpret_cast<const char*>(&command), sizeof(command));
+    if(writtenBytes < static_cast<qint64>(sizeof(command))){
+        qWarning() << "Not all bytes has been sent";
+    }else{
+        qDebug() << writtenBytes << " Bytes sent via Serial";
+    }
 }
+
+
 void MainWindow::updateUI(){
     bool open = m_serialPort.isOpen();
 
@@ -133,3 +157,9 @@ void MainWindow::serialPortStatusHandler(QSerialPort::SerialPortError error){
     }
 
 };
+void MainWindow::onReadyRead(){
+    QByteArray incomingData = m_serialPort.readAll();
+    QString message = QString::fromUtf8(incomingData);
+    qDebug() << "Received : " << message;
+};
+

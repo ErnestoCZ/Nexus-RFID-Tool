@@ -8,15 +8,18 @@ classDiagram
     class NexusReader{
     <<Singleton>>
     NexusReader()
-    + ~NexusReader()
+    ~NexusReader()
 
-    +readBlock()
-    +authenticate()
+    +readBlock(uint8_t blockNumber)
+    +writeBlock(uint8_t blockNumber)
+    +authenticate(uint8_t blockNumber, MFRC522::Key key)
 
     - MFRC522 _mfrc522
     }
 
     class NexusShell{
+    NexusShell()
+    ~NexusShell()
     
     }
     class MFRC522{
@@ -63,6 +66,7 @@ stateDiagram
     [*] --> SCAN
     %% CHECK --> CHECK
     SCAN --> AUTH
+    SCAN --> SCAN
     %% AUTH --> AUTH
     AUTH --> READ
     AUTH --> WRITE
