@@ -9,6 +9,7 @@
 #include "common_defs.h"
 
 
+// REVIEW(24): Konstanten werden unten nicht genutzt (dort stehen 16 und 4). Entweder nutzen oder entfernen, und am besten aus common_defs.h nehmen, damit Firmware und GUI gleich zählen.
 constexpr int BLOCKS_COUNT = 4;
 constexpr int SECTOR_COUNT = 16;
 Q_DECLARE_METATYPE(QSerialPortInfo)
@@ -23,6 +24,7 @@ MainWindow::MainWindow(QWidget *parent)
     //SET Placeholder
     ui->cb_blockSelector->setPlaceholderText("Block number");
     ui->cb_sectorSelector->setPlaceholderText("Sector number");
+    // REVIEW(25): Eingabe absichern: ui->lineEdit_Key->setInputMask("HH:HH:HH:HH:HH:HH;_") erlaubt nur gültige Hex-Keys.
     ui->lineEdit_Key->setPlaceholderText("Enter here the Key (default is FF:FF:FF:FF:FF:FF)");
 
     //SET UI OPTIONS
@@ -32,11 +34,13 @@ MainWindow::MainWindow(QWidget *parent)
     for (int var = 0; var < 4; ++var) {
         ui->cb_blockSelector->addItem(QString::number(var),var);
     }
+    // REVIEW(26) [FEHLER, Build bricht ab]: SELECTOR gibt es nicht (Kompilierfehler, getestet mit Qt 6.12). Gemeint ist BLOCK::ALL bzw. SECTOR::ALL. Einfacher: als Zahl speichern, z.B. 0xFF für ALL (siehe REVIEW 2).
     ui->cb_blockSelector->addItem("ALL", QVariant::fromValue(SELECTOR::ALL));
     ui->cb_sectorSelector->addItem("ALL", QVariant::fromValue(SELECTOR::ALL));
 
 
     //SET Statusbar
+    // REVIEW(27): QMainWindow hat schon eine Statusleiste: statusBar()->addPermanentWidget(statusLabel). setBaseSize() hat hier vertauschte Argumente (Breite, Höhe) und keine Wirkung -> entfernen.
     QStatusBar* p_statusBar = new QStatusBar(this);
     p_statusBar->setBaseSize(40,this->baseSize().width());
     p_statusBar->addPermanentWidget(statusLabel);
@@ -58,6 +62,7 @@ void MainWindow::on_pb_scanDevices_clicked()
 {
     ui->cb_serialDevices->clear();
     auto portList = QSerialPortInfo::availablePorts();
+    // REVIEW(28): `foreach` ist in Qt 6 veraltet, besser `for (const auto &port : portList)`. Der Filter auf manufacturer() blendet manche USB-Seriell-Adapter (z.B. Arduino-Klone) aus. Lieber alle anzeigen, Name und Beschreibung mit " - " trennen statt Tabulator.
     foreach (const auto &port, portList) {
         if(port.manufacturer().length() > 0)
             ui->cb_serialDevices->addItem(port.portName() + "\t" + port.description() + port.manufacturer(), QVariant::fromValue(port));
@@ -75,6 +80,7 @@ void MainWindow::on_pb_openDevices_clicked()
     }
     auto data = ui->cb_serialDevices->currentData();
     if(data.canConvert<QSerialPortInfo>()){
+        // REVIEW(29): Qt wirft hier keine Ausnahmen, try/catch ist wirkungslos. Fehler stattdessen dem Nutzer zeigen (Statusleiste oder QMessageBox), qDebug sieht nur der Entwickler.
         try {
             m_serialPort.setPort(data.value<QSerialPortInfo>());
             m_serialPort.setBaudRate(QSerialPort::Baud115200);
@@ -98,12 +104,14 @@ void MainWindow::on_pb_openDevices_clicked()
 
 void MainWindow::on_pb_readCommand_clicked()
 {
+// REVIEW(30): Noch leer. Vorschlag: eine Funktion `QByteArray buildCommand(...)` (testbar, siehe REVIEW 20), die aus den Feldern der Oberfläche einen Rahmen mit CRC baut. Read und Write rufen sie dann nur mit anderem Typ auf.
 
 }
 
 
 void MainWindow::on_pb_writeCommand_clicked()
 {
+    // REVIEW(31): Testcode: schickt nur das Zeichen "1". setWriteBufferSize(1) bremst unnötig, entfernen. Hier buildCommand() nutzen und den Rückgabewert von write() prüfen.
     char buffer[256] = {"1"};
     m_serialPort.setWriteBufferSize(1);
     auto writtenBytes = m_serialPort.write(buffer,1);
@@ -124,6 +132,7 @@ void MainWindow::serialPortStatusHandler(QSerialPort::SerialPortError error){
 
     using spe = QSerialPort::SerialPortError;
     switch (error) {
+    // REVIEW(32): NoError kommt auch beim Zurücksetzen des Fehlers, das Log "successfull" ist irreführend (und Tippfehler). Wichtiger: Bei ResourceError (Kabel gezogen) Port schließen und updateUI() aufrufen, sonst zeigt die GUI weiter "Connected".
     case spe::NoError:
         qDebug() << "SerialPort operation successfull";
         break;

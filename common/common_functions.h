@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <stddef.h>
 
+// REVIEW(9): Gut, dass Firmware und GUI denselben CRC nutzen. Bitte dazuschreiben, welcher es ist (das ist CRC-8/MAXIM, Polynom 0x31 gespiegelt = 0x8C). Prüfwert für den Test: "123456789" ergibt 0xA1.
 inline uint8_t calculateCRC8(const uint8_t *data, size_t len) {
     uint8_t crc = 0x00;
     while (len--) {

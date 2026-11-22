@@ -3,6 +3,7 @@ cmake_minimum_required(VERSION 3.16)
 set(PROJECT_NAME Nexus-RFID-Tool_GUI)
 project(${PROJECT_NAME} VERSION 0.1 LANGUAGES CXX)
 
+# REVIEW(19): Qt 6 braucht C++17. Es baut nur, weil Qt das selbst hochsetzt. Ehrlich 17 eintragen (der Test nutzt schon 17).
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(COMMON_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../common")
@@ -16,6 +17,7 @@ qt_add_executable(${PROJECT_NAME}
     mainwindow.cpp
     mainwindow.h
     mainwindow.ui
+    # REVIEW(20): common_functions.h fehlt in der Liste. Besser: GUI-Logik ohne Fenster (Rahmen bauen, CRC, Parser) in eine kleine Bibliothek (qt_add_library) auslagern. Dann linken App und Tests dieselbe Bibliothek, und gui/test braucht keine eigenen Quellpfade. Test per add_subdirectory(test) einbinden.
     ${COMMON_DIR}/common_defs.h
 )
 target_include_directories(${PROJECT_NAME} PRIVATE ${COMMON_DIR})

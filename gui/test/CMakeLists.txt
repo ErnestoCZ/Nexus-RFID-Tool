@@ -5,6 +5,7 @@ enable_testing()
 
 # 1. Widgets hinzufügen! MainWindow ist ein Widget, Gui allein reicht nicht.
 # find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Gui Test Widgets SerialPort)
+# REVIEW(33) [FEHLER, Build bricht ab]: Widgets und SerialPort werden nicht gesucht, aber unten gelinkt -> CMake-Fehler "target was not found". Ergänzen: COMPONENTS Gui Test Widgets SerialPort. Nur Qt6 suchen, Qt5 wird nicht unterstützt. Mit REVIEW(20) erledigt sich die ganze Datei fast.
 find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Gui Test)
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Gui Test)
 set(COMMON_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../common")
