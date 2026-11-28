@@ -6,6 +6,7 @@
 #include <QString>
 #include <QStatusBar>
 #include <QDebug>
+#include <QMessageBox>
 #include "common_defs.h"
 
 
@@ -24,7 +25,7 @@ MainWindow::MainWindow(QWidget *parent)
     //SET Placeholder
     ui->cb_blockSelector->setPlaceholderText("Block number");
     ui->cb_sectorSelector->setPlaceholderText("Sector number");
-    // REVIEW(25): Eingabe absichern: ui->lineEdit_Key->setInputMask("HH:HH:HH:HH:HH:HH;_") erlaubt nur gültige Hex-Keys.
+    ui->lineEdit_Key->setInputMask("HH:HH:HH:HH:HH:HH;_");
     ui->lineEdit_Key->setPlaceholderText("Enter here the Key (default is FF:FF:FF:FF:FF:FF)");
 
     //SET UI OPTIONS
@@ -35,14 +36,14 @@ MainWindow::MainWindow(QWidget *parent)
         ui->cb_blockSelector->addItem(QString::number(var),var);
     }
     // REVIEW(26) [FEHLER, Build bricht ab]: SELECTOR gibt es nicht (Kompilierfehler, getestet mit Qt 6.12). Gemeint ist BLOCK::ALL bzw. SECTOR::ALL. Einfacher: als Zahl speichern, z.B. 0xFF für ALL (siehe REVIEW 2).
-    ui->cb_blockSelector->addItem("ALL", QVariant::fromValue(SELECTOR::ALL));
-    ui->cb_sectorSelector->addItem("ALL", QVariant::fromValue(SELECTOR::ALL));
+    // ui->cb_blockSelector->addItem("ALL", QVariant::fromValue(SELECTOR::ALL));
+    // ui->cb_sectorSelector->addItem("ALL", QVariant::fromValue(SELECTOR::ALL));
 
 
     //SET Statusbar
     // REVIEW(27): QMainWindow hat schon eine Statusleiste: statusBar()->addPermanentWidget(statusLabel). setBaseSize() hat hier vertauschte Argumente (Breite, Höhe) und keine Wirkung -> entfernen.
-    QStatusBar* p_statusBar = new QStatusBar(this);
-    p_statusBar->setBaseSize(40,this->baseSize().width());
+    QStatusBar* p_statusBar = this->statusBar();
+    // p_statusBar->setBaseSize(40,this->baseSize().width());
     p_statusBar->addPermanentWidget(statusLabel);
     this->setStatusBar(p_statusBar);
 
@@ -62,8 +63,7 @@ void MainWindow::on_pb_scanDevices_clicked()
 {
     ui->cb_serialDevices->clear();
     auto portList = QSerialPortInfo::availablePorts();
-    // REVIEW(28): `foreach` ist in Qt 6 veraltet, besser `for (const auto &port : portList)`. Der Filter auf manufacturer() blendet manche USB-Seriell-Adapter (z.B. Arduino-Klone) aus. Lieber alle anzeigen, Name und Beschreibung mit " - " trennen statt Tabulator.
-    foreach (const auto &port, portList) {
+    for (const QSerialPortInfo &port: portList) {
         if(port.manufacturer().length() > 0)
             ui->cb_serialDevices->addItem(port.portName() + "\t" + port.description() + port.manufacturer(), QVariant::fromValue(port));
     }
@@ -73,32 +73,30 @@ void MainWindow::on_pb_scanDevices_clicked()
 
 void MainWindow::on_pb_openDevices_clicked()
 {
+    m_serialPort.clearError();
     if(m_serialPort.isOpen()){
         m_serialPort.close();
         emit updateUISignal();
         return;
     }
     auto data = ui->cb_serialDevices->currentData();
-    if(data.canConvert<QSerialPortInfo>()){
-        // REVIEW(29): Qt wirft hier keine Ausnahmen, try/catch ist wirkungslos. Fehler stattdessen dem Nutzer zeigen (Statusleiste oder QMessageBox), qDebug sieht nur der Entwickler.
-        try {
-            m_serialPort.setPort(data.value<QSerialPortInfo>());
-            m_serialPort.setBaudRate(QSerialPort::Baud115200);
-            m_serialPort.setDataBits(QSerialPort::Data8);
-            m_serialPort.setParity(QSerialPort::NoParity);
-            m_serialPort.setStopBits(QSerialPort::OneStop);
-            m_serialPort.setFlowControl(QSerialPort::NoFlowControl);
-            if(m_serialPort.open(QIODevice::OpenModeFlag::ReadWrite)){
-                qDebug("Opened Port");
-                emit updateUISignal();
-            }else{
-                qDebug() << "Failed : " + m_serialPort.errorString();
-            };
-        } catch (...) {
-            m_serialPort.close();
+    if(data.canConvert<QSerialPortInfo>() && !data.isNull()){
+        m_serialPort.setPort(data.value<QSerialPortInfo>());
+        m_serialPort.setBaudRate(QSerialPort::Baud115200);
+        m_serialPort.setDataBits(QSerialPort::Data8);
+        m_serialPort.setParity(QSerialPort::NoParity);
+        m_serialPort.setStopBits(QSerialPort::OneStop);
+        m_serialPort.setFlowControl(QSerialPort::NoFlowControl);
+        if(m_serialPort.open(QIODevice::OpenModeFlag::ReadWrite)){
+            QMessageBox::information(this,"Info","Serial Port has been opened");
+            emit updateUISignal();
+        }else{
+            QMessageBox messageBox(this);
+            messageBox.addButton(QMessageBox::StandardButton::Ok);
+            messageBox.setText("Failed to open serial port ");
+            messageBox.exec();
         }
-
-    }
+}
 }
 
 
@@ -125,20 +123,35 @@ void MainWindow::updateUI(){
 
     ui->pb_openDevices->setText(open ? "Disconnect" : "Connect");
     statusLabel->setText(!open ? "Disconnected" : "Connected to " + m_serialPort.portName());
+    // emit updateUISignal();
 
 }
 
 void MainWindow::serialPortStatusHandler(QSerialPort::SerialPortError error){
+    if(!m_serialPort.isOpen()) return;
+    qDebug() << QString("Current Device has been disconnected with %1(%2)")
+                    .arg(m_serialPort.errorString())
+                    .arg(m_serialPort.error());
 
     using spe = QSerialPort::SerialPortError;
     switch (error) {
     // REVIEW(32): NoError kommt auch beim Zurücksetzen des Fehlers, das Log "successfull" ist irreführend (und Tippfehler). Wichtiger: Bei ResourceError (Kabel gezogen) Port schließen und updateUI() aufrufen, sonst zeigt die GUI weiter "Connected".
+    case spe::ResourceError:
+        m_serialPort.close();
+        QMessageBox::critical(this, "Disconnected", QString("Current Device has been disconnected with %1(%2)")
+                                                        .arg(m_serialPort.errorString())
+                                                        .arg(m_serialPort.error()));
+        break;
     case spe::NoError:
         qDebug() << "SerialPort operation successfull";
         break;
     default:
+        // m_serialPort.close();
+        QMessageBox::critical(this, "Disconnected", QString("Current Device has been disconnected with %1(%2)")
+                                                        .arg(m_serialPort.errorString())
+                                                        .arg(m_serialPort.error()));
         qDebug() << "Failed : " + m_serialPort.errorString();
         break;
     }
-
+    emit updateUISignal();
 };

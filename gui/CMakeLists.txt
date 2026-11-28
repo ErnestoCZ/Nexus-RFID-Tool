@@ -4,7 +4,7 @@ set(PROJECT_NAME Nexus-RFID-Tool_GUI)
 project(${PROJECT_NAME} VERSION 0.1 LANGUAGES CXX)
 
 # REVIEW(19): Qt 6 braucht C++17. Es baut nur, weil Qt das selbst hochsetzt. Ehrlich 17 eintragen (der Test nutzt schon 17).
-set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(COMMON_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../common")
 
